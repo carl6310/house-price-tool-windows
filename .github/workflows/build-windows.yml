@@ -34,11 +34,15 @@ jobs:
         shell: pwsh
         run: ./scripts/build_windows_exe.ps1
 
+      - name: Rename release asset
+        shell: pwsh
+        run: Copy-Item "dist/房价整理工作台-Windows-免安装.zip" "dist/house-price-tool-windows-portable.zip" -Force
+
       - name: Upload Windows portable zip
         uses: actions/upload-artifact@v4
         with:
           name: house-price-tool-windows-portable
-          path: dist/房价整理工作台-Windows-免安装.zip
+          path: dist/house-price-tool-windows-portable.zip
           if-no-files-found: error
 
       - name: Publish latest Windows release
@@ -47,6 +51,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete windows-latest --cleanup-tag --yes 2>$null || $true
-          gh release create windows-latest "dist/房价整理工作台-Windows-免安装.zip" `
+          gh release create windows-latest "dist/house-price-tool-windows-portable.zip" `
             --title "房价整理工作台 Windows 免安装版" `
             --notes "下载 zip，完整解压后双击 房价整理工作台.exe。最终用户不需要安装 Python 或 Node.js。"
