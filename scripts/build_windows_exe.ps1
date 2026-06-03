@@ -73,7 +73,7 @@ if (Test-Path $FrontendDist) {
     Run-Step "Build frontend" {
         Set-Location $Frontend
         if (-not (Test-Path "node_modules")) {
-            npm ci
+            npm install
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }
         npm run build
