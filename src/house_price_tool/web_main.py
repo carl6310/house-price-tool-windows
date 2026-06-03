@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import webview
@@ -27,6 +28,10 @@ def _frontend_target() -> dict[str, str]:
     if dist_override:
         candidates.append(Path(dist_override).expanduser() / "index.html")
 
+    frozen_root = getattr(sys, "_MEIPASS", None)
+    if frozen_root:
+        candidates.append(Path(frozen_root) / "frontend" / "dist" / "index.html")
+
     root = Path(__file__).resolve().parents[2]
     candidates.extend(
         [
@@ -52,6 +57,15 @@ def _frontend_target() -> dict[str, str]:
 
 
 def _icon_path() -> str | None:
+    frozen_root = getattr(sys, "_MEIPASS", None)
+    if frozen_root:
+        for candidate in (
+            Path(frozen_root) / "assets" / "app_icon.png",
+            Path(frozen_root) / "AppIcon.icns",
+        ):
+            if candidate.exists():
+                return str(candidate)
+
     root = Path(__file__).resolve().parents[2]
     candidates = [
         root / "AppIcon.icns",

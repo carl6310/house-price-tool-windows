@@ -133,6 +133,76 @@ function createMockApi() {
   }
 }
 
+function dispatchBackendError(message) {
+  window.dispatchEvent(
+    new CustomEvent('pywebview-event', {
+      detail: { type: 'error', message },
+    }),
+  )
+}
+
+function createUnavailableApi() {
+  const message = '桌面后端还没有连接成功，请关闭窗口后重新打开房价整理工作台.app。'
+
+  return {
+    async browse_file() {
+      dispatchBackendError(message)
+      return null
+    },
+    async get_settings() {
+      return {
+        interval: '50',
+        all_sheets: true,
+      }
+    },
+    async save_settings() {},
+    async browse_output_folder() {
+      dispatchBackendError(message)
+      return null
+    },
+    async get_output_hint() {
+      return 'outputs'
+    },
+    async normalize() {
+      dispatchBackendError(message)
+    },
+    async analyze() {
+      dispatchBackendError(message)
+    },
+    async get_quality() {
+      return {
+        total: 0,
+        complete: 0,
+        missing: 0,
+        required: [],
+        advice: '桌面后端未连接，无法读取文件。',
+      }
+    },
+    async get_analyzable_sheets() {
+      return []
+    },
+    async get_sheet_summary() {
+      return {}
+    },
+    async get_preview() {
+      return { columns: [], rows: [] }
+    },
+    async open_file() {
+      dispatchBackendError(message)
+    },
+    async open_folder() {
+      dispatchBackendError(message)
+    },
+    async get_last_output() {
+      return null
+    },
+    async get_normalized_output() {
+      return null
+    },
+    async preload() {},
+  }
+}
+
 function pywebviewApi() {
   return window.pywebview?.api || null
 }
@@ -148,16 +218,36 @@ export function waitForApi() {
   }
 
   return new Promise((resolve) => {
-    const timer = window.setTimeout(() => {
-      resolve(createMockApi())
-    }, 1500)
-    window.addEventListener(
-      'pywebviewready',
-      () => {
-        window.clearTimeout(timer)
-        resolve(pywebviewApi() || createMockApi())
-      },
-      { once: true },
-    )
+    let resolved = false
+
+    const finish = (api) => {
+      if (resolved) return
+      resolved = true
+      window.clearInterval(pollTimer)
+      window.clearTimeout(timeoutTimer)
+      window.removeEventListener('pywebviewready', onReady)
+      resolve(api)
+    }
+
+    const resolveIfReady = () => {
+      const api = pywebviewApi()
+      if (api) {
+        finish(api)
+        return true
+      }
+      return false
+    }
+
+    const onReady = () => {
+      resolveIfReady()
+    }
+
+    const pollTimer = window.setInterval(resolveIfReady, 100)
+    const timeoutTimer = window.setTimeout(() => {
+      finish(createUnavailableApi())
+    }, 10000)
+
+    window.addEventListener('pywebviewready', onReady)
+    resolveIfReady()
   })
 }

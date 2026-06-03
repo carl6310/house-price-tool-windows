@@ -1,0 +1,52 @@
+name: Build Windows Portable App
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows portable package
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build portable package
+        shell: pwsh
+        run: ./scripts/build_windows_exe.ps1
+
+      - name: Upload Windows portable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: house-price-tool-windows-portable
+          path: dist/房价整理工作台-Windows-免安装.zip
+          if-no-files-found: error
+
+      - name: Publish latest Windows release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest --cleanup-tag --yes 2>$null || $true
+          gh release create windows-latest "dist/房价整理工作台-Windows-免安装.zip" `
+            --title "房价整理工作台 Windows 免安装版" `
+            --notes "下载 zip，完整解压后双击 房价整理工作台.exe。最终用户不需要安装 Python 或 Node.js。"

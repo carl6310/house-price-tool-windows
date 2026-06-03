@@ -170,6 +170,27 @@ python3 scripts/build_mac_app.py
 
 说明：打包脚本会自动执行前端构建；Git 仓库不提交本地生成的 `.app`、`build/`、`frontend/dist/` 和 `outputs/`。clone 到新机器后需要先按上面的命令重建 `.app`。
 
+生成 Windows 可运行压缩包：
+
+```bash
+cd <project-root>
+python3 scripts/build_windows_zip.py
+```
+
+生成物在 `dist/房价整理工作台-Windows.zip`。这个包不是 `.exe`，而是给 Windows 用户解压后双击
+`启动房价整理工作台.bat` 使用；对方电脑需要先安装 Python 3.10 或更新版本，首次启动会自动创建 `.venv`
+并安装运行依赖。前端资源已包含在压缩包里，对方不需要安装 Node.js。
+
+生成 Windows 免安装包需要在 Windows 电脑上执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_windows_exe.ps1
+```
+
+生成物在 `dist\房价整理工作台-Windows-免安装.zip`。这个包会把 Python 和依赖一起打进去，对方解压后直接双击
+`房价整理工作台.exe`，不需要安装 Python 或 Node.js。PyInstaller 不能在 macOS 上交叉生成 Windows exe，
+所以这一步必须在 Windows 环境里跑。
+
 也可以从命令行打开 GUI：
 
 ```bash

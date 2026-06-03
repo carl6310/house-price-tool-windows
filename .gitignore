@@ -10,7 +10,11 @@ outputs/
 
 # Generated macOS app bundle and iconset.
 build/
+dist/
 *.app/
+
+# Optional bundled installers for local Windows packaging.
+installers/*.exe
 
 # Local logs
 *.log

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import platform
 import subprocess
 import threading
 import traceback
@@ -20,9 +22,22 @@ if TYPE_CHECKING:
 
 from house_price_tool.workbook import base_output_stem, default_output_path, is_generated_output
 
-SETTINGS_PATH = (
-    Path.home() / "Library" / "Application Support" / "HousePriceTool" / "settings.json"
-)
+def _settings_path() -> Path:
+    system = platform.system()
+    if system == "Windows":
+        base = os.environ.get("APPDATA")
+        if base:
+            return Path(base) / "HousePriceTool" / "settings.json"
+        return Path.home() / "AppData" / "Roaming" / "HousePriceTool" / "settings.json"
+    if system == "Darwin":
+        return Path.home() / "Library" / "Application Support" / "HousePriceTool" / "settings.json"
+    base = os.environ.get("XDG_CONFIG_HOME")
+    if base:
+        return Path(base) / "HousePriceTool" / "settings.json"
+    return Path.home() / ".config" / "HousePriceTool" / "settings.json"
+
+
+SETTINGS_PATH = _settings_path()
 
 REPORT_SHEET_NAMES = {
     "所有总价区间",
@@ -85,6 +100,19 @@ def _save_settings(settings: dict[str, Any]) -> None:
             json.dump(settings, fh, ensure_ascii=False, indent=2)
     except OSError as exc:
         logger.warning("设置保存失败: %s", exc)
+
+
+def _open_path(path: Path) -> None:
+    system = platform.system()
+    try:
+        if system == "Windows":
+            os.startfile(path)  # type: ignore[attr-defined]
+        elif system == "Darwin":
+            subprocess.run(["open", str(path)], check=False)
+        else:
+            subprocess.run(["xdg-open", str(path)], check=False)
+    except OSError as exc:
+        logger.warning("打开路径失败: %s", exc)
 
 
 # ---------------------------------------------------------------------------
@@ -160,11 +188,11 @@ class WebApi:
         message = str(exc)
         if isinstance(exc, PermissionError) or "Operation not permitted" in message:
             return (
-                "macOS 阻止了工具访问这个 Excel 文件。\n\n"
+                "系统阻止了工具访问这个 Excel 文件。\n\n"
                 "可以这样处理：\n"
                 "1. 如果文件正被 WPS/Excel 打开，先关闭后再试。\n"
                 "2. 把文件放到普通文件夹后重新选择。\n"
-                "3. 到 系统设置 → 隐私与安全性 → 文件和文件夹，允许访问。"
+                "3. 检查系统隐私、安全软件或文件夹权限设置。"
             )
         return message
 
@@ -266,13 +294,13 @@ class WebApi:
     def open_file(self, path: str) -> None:
         p = Path(path)
         if p.exists():
-            subprocess.run(["open", str(p)], check=False)
+            _open_path(p)
 
     def open_folder(self, path: str) -> None:
         p = Path(path)
         target = p.parent if p.is_file() else p
         if target.exists():
-            subprocess.run(["open", str(target)], check=False)
+            _open_path(target)
 
     def get_last_output(self) -> str | None:
         if self._last_output and self._last_output.exists():
